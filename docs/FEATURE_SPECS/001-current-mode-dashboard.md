@@ -40,3 +40,11 @@ As a user, I want to set my current mode so the app foregrounds the projects I a
 - Should a project be allowed to exist without a mode?
 - Should re-entry notes be versioned, or only current?
 - Should “current mode” be represented as `Mode.isCurrent` or stored separately as user preference?
+
+## Current mode behavior
+
+A user may foreground one Mode at a time.
+
+The foregrounded Mode remains visible and emphasized while the user works in that context. Other Modes remain present but visually recede.
+
+In the initial implementation, this will be represented by a simple highlighted list/card state. Later visualizations may represent Modes as overlapping or floating circles, with the current Mode pulled forward and held in place.

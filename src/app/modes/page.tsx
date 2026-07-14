@@ -3,7 +3,7 @@ import { createModeAction } from "@/server/actions/modes";
 
 export default async function ModesPage() {
   const modes = await prisma.mode.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isCurrent: "desc" }, { createdAt: "desc" }],
   });
 
   return (
@@ -15,11 +15,14 @@ export default async function ModesPage() {
         <button type="submit">Create Mode</button>
       </form>
 
-      <ul>
-        {modes.map((mode) => (
-          <li key={mode.id}>{mode.name}</li>
-        ))}
-      </ul>
+      {modes.map((mode) => (
+        <section key={mode.id}>
+          <h2>
+            {mode.name}
+            {mode.isCurrent ? " — Current" : ""}
+          </h2>
+        </section>
+      ))}
     </main>
   );
 }
