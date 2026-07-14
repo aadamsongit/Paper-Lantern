@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Mode Switchboard
 
-## Getting Started
+This application is built with neurospicy developers in mind. 
 
-First, run the development server:
+Many AuDHD management applications focus on time management. This application focuses on associating Projects with certain Modes. You can use this application to keep track of project state in an AuDHD-friendly way. 
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```mermaid
+erDiagram
+  User ||--o{ Project : owns
+  User ||--o{ Mode : defines
+  Project ||--o{ ProjectMode : associated_with
+  Mode ||--o{ ProjectMode : groups
+  Project ||--o{ ProjectStateLog : has
+  Mode ||--o{ ProjectStateLog : used_during
+  Project ||--o| ReEntryNote : has
+
+  User {
+    string id
+    string email
+    string name
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  Project {
+    string id
+    string userId
+    string name
+    string description
+    string status
+    datetime lastTouchedAt
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  Mode {
+    string id
+    string userId
+    string name
+    string description
+    string energyLevel
+    string cognitiveDemand
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ProjectMode {
+    string id
+    string projectId
+    string modeId
+    int priority
+    string notes
+  }
+
+  ProjectStateLog {
+    string id
+    string projectId
+    string modeId
+    string state
+    string note
+    datetime createdAt
+  }
+
+  ReEntryNote {
+    string id
+    string projectId
+    string summary
+    string nextStep
+    string blockers
+    datetime updatedAt
+  }
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This mermaids diagram represents data models. Do not modify the structure of the data models for now.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The first vertical slice has been tested with the UI. E2E Playwright tests are now available and shadcn is installed. 
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Rules of this Open Source
 
-## Learn More
+You push it, you own it, wherever it came from. Be prepared to explain any PRs in a code review or in comments.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
