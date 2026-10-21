@@ -14,3 +14,27 @@ export async function createModeAction(formData: FormData) {
 
   revalidatePath("/modes");
 }
+
+export async function setCurrentModeAction(formData: FormData) {
+  const modeId = String(formData.get("modeId") ?? "");
+
+  if (!modeId) return;
+
+  await prisma.$transaction([
+    prisma.mode.updateMany({
+      data: {
+        isCurrent: false,
+      },
+    }),
+    prisma.mode.update({
+      where: {
+        id: modeId,
+      },
+      data: {
+        isCurrent: true,
+      },
+    }),
+  ]);
+
+  revalidatePath("/modes");
+}
