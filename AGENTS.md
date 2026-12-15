@@ -52,9 +52,9 @@ Writes only after user confirmation via check-in.
 | Action | File | Status |
 |---|---|---|
 | `createModeAction` | `src/server/actions/modes.ts` | ✅ exists |
-| `setCurrentModeAction` | `src/server/actions/modes.ts` | ⬜ to build |
-| `createProjectAction` | `src/server/actions/projects.ts` | ⬜ to build |
-| `upsertReEntryNoteAction` | `src/server/actions/reEntryNotes.ts` | ⬜ to build |
+| `setCurrentModeAction` | `src/server/actions/modes.ts` | ✅ exists |
+| `createProjectAction` | `src/server/actions/projects.ts` | ✅ exists |
+| `upsertReEntryNoteAction` | `src/server/actions/reEntryNotes.ts` | ✅ exists |
 
 ---
 
