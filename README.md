@@ -10,15 +10,3 @@
   <img src="https://img.shields.io/badge/Stack-Next.js%2016%20%C2%B7%20React%2019%20%C2%B7%20Prisma%20%C2%B7%20Postgres-e9c58f?style=for-the-badge&labelColor=16121a" alt="Stack: Next.js 16, React 19, Prisma, Postgres">
 </p>
 
-<p align="center">
-  <a href="#the-problem"><b>The problem</b></a> ·
-  <a href="#the-solution"><b>The solution</b></a>
-</p>
-
-## The problem
-
-<!-- copy -->
-
-## The solution
-
-<!-- copy -->
