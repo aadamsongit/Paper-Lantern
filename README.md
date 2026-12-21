@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.webp" width="260" alt="Paper Lantern logo: a circle of glowing paper lanterns, gently floating.">
+  <img src="assets/banner.webp" width="800" alt="Paper lanterns rising slowly through a warm, dark sky.">
 </p>
 
 <h1 align="center">Paper Lantern</h1>
