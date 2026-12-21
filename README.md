@@ -2,8 +2,6 @@
   <img src="assets/banner.svg" width="640" alt="Paper Lantern: a row of paper lanterns, one lit. Light one mode at a time.">
 </p>
 
-<p align="center">A focus tool built around modes instead of the clock.<br>Light the mode you're in, see only the projects that live there, and find a note waiting that says where you left off.</p>
-
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Slice%200%20of%209-ffb060?style=for-the-badge&labelColor=16121a" alt="Status: slice 0 of 9">
   <img src="https://img.shields.io/badge/Specs-6%20feature%20specs-ffb060?style=for-the-badge&labelColor=16121a" alt="6 feature specs">
