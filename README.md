@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/banner.svg" width="640" alt="Paper Lantern: a row of paper lanterns, one lit.">
-</p>
+<h1 align="center">Paper Lantern</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Slice%200%20of%209-ffb060?style=for-the-badge&labelColor=16121a" alt="Status: slice 0 of 9">
