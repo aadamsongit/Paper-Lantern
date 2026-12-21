@@ -1,81 +1,48 @@
 # Paper Lantern
 
-This application is built with neurospicy developers in mind. 
+**Light one mode at a time.**
 
-Many AuDHD management applications focus on time management. This application focuses on associating Projects with certain Modes. You can use this application to keep track of project state in an AuDHD-friendly way. 
+This application is built with neurospicy developers in mind.
 
-```mermaid
-erDiagram
-  User ||--o{ Project : owns
-  User ||--o{ Mode : defines
-  Project ||--o{ ProjectMode : associated_with
-  Mode ||--o{ ProjectMode : groups
-  Project ||--o{ ProjectStateLog : has
-  Mode ||--o{ ProjectStateLog : used_during
-  Project ||--o| ReEntryNote : has
+Many AuDHD management applications focus on time management. Paper Lantern focuses on associating projects with modes. Pick the mode you're in right now, see only the projects that belong to it, and leave yourself a re-entry note so you know where you left off when you come back.
 
-  User {
-    string id
-    string email
-    string name
-    datetime createdAt
-    datetime updatedAt
-  }
+## Status
 
-  Project {
-    string id
-    string userId
-    string name
-    string description
-    string status
-    datetime lastTouchedAt
-    datetime createdAt
-    datetime updatedAt
-  }
+Early, being built in vertical slices. Where things stand: [`ROADMAP.md`](ROADMAP.md) ("You are here" at the top).
 
-  Mode {
-    string id
-    string userId
-    string name
-    string description
-    string energyLevel
-    string cognitiveDemand
-    datetime createdAt
-    datetime updatedAt
-  }
+## Stack
 
-  ProjectMode {
-    string id
-    string projectId
-    string modeId
-    int priority
-    string notes
-  }
+Next.js 16 (App Router), React 19, TypeScript, Prisma 7 + PostgreSQL, Tailwind v4, shadcn/ui, Playwright. pnpm.
 
-  ProjectStateLog {
-    string id
-    string projectId
-    string modeId
-    string state
-    string note
-    datetime createdAt
-  }
+## Run it locally
 
-  ReEntryNote {
-    string id
-    string projectId
-    string summary
-    string nextStep
-    string blockers
-    datetime updatedAt
-  }
+Requires Node, pnpm and Docker.
+
+```bash
+pnpm install
+docker compose up -d          # local Postgres on :5432
 ```
 
-This mermaids diagram represents data models. Do not modify the structure of the data models for now.
+Create `.env`:
 
-The first vertical slice has been tested with the UI. E2E Playwright tests are now available and shadcn is installed. 
+```
+DATABASE_URL="postgresql://amber:password@localhost:5432/mode_switchboard"
+```
+
+Then:
+
+```bash
+pnpm prisma migrate dev
+pnpm dev                      # http://localhost:3000
+```
+
+## Docs
+
+- [`SPEC.md`](SPEC.md): intent, constraints, scope, decisions
+- [`ROADMAP.md`](ROADMAP.md): slices and current status
+- [`docs/FEATURE_SPECS/`](docs/FEATURE_SPECS/): behavior and test scenarios per feature
+- [`docs/DOMAIN_NOTES.md`](docs/DOMAIN_NOTES.md): what modes and re-entry mean here
 
 # Rules of this Open Source
 
 You push it, you own it, wherever it came from. Be prepared to explain any PRs in a code review or in comments.
-
