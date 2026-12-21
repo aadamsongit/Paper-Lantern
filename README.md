@@ -1,6 +1,6 @@
-# Paper Lantern
-
-**Light one mode at a time.**
+<p align="center">
+  <img src="assets/banner.svg" width="100%" alt="Paper Lantern: a row of folded paper lanterns, one lit. Light one mode at a time.">
+</p>
 
 This application is built with neurospicy developers in mind.
 
