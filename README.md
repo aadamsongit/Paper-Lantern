@@ -11,83 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="#why"><b>Why</b></a> ·
-  <a href="#how-it-works"><b>How it works</b></a> ·
-  <a href="#where-its-going"><b>Where it's going</b></a> ·
-  <a href="#how-its-built"><b>How it's built</b></a>
+  <a href="#the-problem"><b>The problem</b></a> ·
+  <a href="#the-solution"><b>The solution</b></a>
 </p>
 
-## Why
+## The problem
 
-I work in modes: developer, writer, gig worker, reader, artist. Switching between them is where my time goes. Every return means digging through ChatGPT threads, bookmarks and Notion boards to rebuild where I was and what came next.
+<!-- copy -->
 
-Paper Lantern keeps that state with the mode it belongs to. When I switch modes, my context comes with me.
+## The solution
 
-## How it works
-
-| | |
-|---|---|
-| **Light a mode** | One lantern burns at a time. The others fold flat and dim, so the screen holds only what I'm doing now. |
-| **Projects live in modes** | Every project belongs to a mode. Light Developer and the dashboard shows Developer's projects and nothing else. |
-| **Re-entry notes** | Each project carries one note: where I stopped and the next step. I write it on the way out and read it on the way back in. |
-
-Tasks, boards and due dates are left out of v1 on purpose. The unit here is the mode.
-
-## Where it's going
-
-- **v1:** signed in, deployed, and installable on desktop and phone as a PWA. I use it daily from the first working build.
-- **Then:** a landing page with a turning paper lantern in Three.js, and a demo workspace anyone can open without an account.
-
-Progress lives in [`ROADMAP.md`](ROADMAP.md).
-
-## How it's built
-
-<table>
-  <tr>
-    <td width="50%" valign="top"><h3>Spec first</h3><a href="SPEC.md"><code>SPEC.md</code></a> holds the intent, constraints and acceptance checks. Nothing counts as done until the checks pass.</td>
-    <td width="50%" valign="top"><h3>Vertical slices</h3>Each slice ships its UI, server action and Playwright test together. One slice, one issue, one PR.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><h3>Design before build</h3>Every screen is designed in Penpot and approved before any code gets written.</td>
-    <td width="50%" valign="top"><h3>One codebase, every screen</h3>Web first, installable next. Desktop and mobile wrappers come later, only if the PWA falls short.</td>
-  </tr>
-</table>
-
-<details>
-<summary><b>Run it locally</b></summary>
-<br>
-
-Requires Node, pnpm and Docker.
-
-```bash
-pnpm install
-docker compose up -d          # local Postgres on :5432
-```
-
-Create `.env`:
-
-```
-DATABASE_URL="postgresql://amber:password@localhost:5432/mode_switchboard"
-```
-
-```bash
-pnpm prisma migrate dev
-pnpm dev                      # http://localhost:3000
-```
-</details>
-
-<details>
-<summary><b>Docs</b></summary>
-<br>
-
-| Path | What's inside |
-|---|---|
-| [`SPEC.md`](SPEC.md) | Intent, constraints, scope, decisions |
-| [`ROADMAP.md`](ROADMAP.md) | The slices and where things stand |
-| [`docs/FEATURE_SPECS/`](docs/FEATURE_SPECS/) | Behavior and test scenarios for each feature |
-| [`docs/DOMAIN_NOTES.md`](docs/DOMAIN_NOTES.md) | What modes and re-entry mean here |
-</details>
-
-<br>
-
-<p align="center"><sub><a href="LICENSE">AGPL-3.0</a>. Banner set in Cormorant Garamond (<a href="assets/fonts/OFL-Cormorant.txt">SIL Open Font License</a>).</sub></p>
+<!-- copy -->
