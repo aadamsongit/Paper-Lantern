@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/header.jpg" width="720" alt="Paper Lantern: a single lit paper lantern in a dark room.">
+  <img src="assets/header.jpg" width="800" alt="Paper Lantern: a single lit paper lantern in a warm room, framed in gold.">
 </p>
 
 <p align="center">
