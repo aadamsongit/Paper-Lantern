@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" width="640" alt="Paper Lantern: a row of paper lanterns, one lit. Light one mode at a time.">
+  <img src="assets/banner.svg" width="640" alt="Paper Lantern: a row of paper lanterns, one lit.">
 </p>
 
 <p align="center">
