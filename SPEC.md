@@ -74,7 +74,7 @@ Status: **draft, updated 2026-12-21.** This is the reference: what and why. Wher
 
 ## 5. What I'll need to collect or learn along the way
 
-- **References for the dashboard design** (slice 1): app screens I like; the Linear reference from the original specs still stands unless replaced.
+- **Dashboard design** (slice 1, done 2026-12-22): Penpot file "Paper Lantern". Vibe reference: Behance "Lumora Studio" dashboard. Linear stays a reference for interaction patterns only (the feature specs).
 - **Lantern references** (slice 8): *zoumadeng* (走馬灯, revolving lantern), *byōbu* (folding screen), paper lantern lighting photos.
 - **Paper texture** (slice 8): free CC0 textures exist on ambientCG and Poly Haven (no license limits). Flag-and-wait still applies to anything else.
 - **Three.js basics** (slice 8): scene, camera, light, mesh; React Three Fiber's model. Learn by layering the landing scene pass by pass, not by course first.
