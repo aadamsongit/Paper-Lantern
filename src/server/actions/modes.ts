@@ -12,7 +12,7 @@ export async function createModeAction(formData: FormData) {
     data: { name },
   });
 
-  revalidatePath("/modes");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function setCurrentModeAction(formData: FormData) {
@@ -36,5 +36,5 @@ export async function setCurrentModeAction(formData: FormData) {
     }),
   ]);
 
-  revalidatePath("/modes");
+  revalidatePath("/dashboard", "layout");
 }

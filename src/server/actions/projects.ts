@@ -16,6 +16,5 @@ export async function createProjectAction(formData: FormData) {
     data: { title, modeId },
   });
 
-  revalidatePath("/modes");
-  revalidatePath("/");
+  revalidatePath("/dashboard", "layout");
 }
