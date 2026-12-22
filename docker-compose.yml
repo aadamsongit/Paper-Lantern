@@ -1,12 +1,12 @@
 services:
   db:
     image: postgres:16
-    container_name: mode-switchboard-db
+    container_name: paper-lantern-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: amber
       POSTGRES_PASSWORD: password
-      POSTGRES_DB: mode_switchboard
+      POSTGRES_DB: paper_lantern
     ports:
       - "5432:5432"
     volumes:

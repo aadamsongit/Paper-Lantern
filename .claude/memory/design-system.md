@@ -1,4 +1,4 @@
-# Design System — mode-switchboard
+# Design System — Paper Lantern
 Last updated: (not yet initialized — run Ana Audit after globals.css is stable)
 
 ## Source files

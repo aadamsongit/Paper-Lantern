@@ -1,4 +1,4 @@
-# Ana State — mode-switchboard
+# Ana State — Paper Lantern
 Last updated: (not yet initialized)
 
 ## Exceptions

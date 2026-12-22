@@ -33,7 +33,7 @@ a full overwrite, never an append.
 ### Template
 
 ```markdown
-# Design System — mode-switchboard
+# Design System — Paper Lantern
 Last updated: <YYYY-MM-DD>
 
 ## Source files
@@ -96,7 +96,7 @@ re-derived from source. It is never a design system snapshot.
 ### Template
 
 ```markdown
-# Ana State — mode-switchboard
+# Ana State — Paper Lantern
 Last updated: <YYYY-MM-DD>
 
 ## Exceptions
