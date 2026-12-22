@@ -1,6 +1,6 @@
 # Paper Lantern: Roadmap
 
-**You are here (2026-12-21):** Slice 0 is next. Mode creation and set-current exist as backend actions plus a basic `/modes` page; no slice is done yet.
+**You are here (2026-12-21):** Slice 0 done. Slice 0.5 is next. Mode creation and set-current exist as backend actions plus a basic `/modes` page.
 
 Each slice is vertical: UI + server action + Playwright test. One slice = one issue = one PR. Do them in order; check a slice off when its PR merges.
 
@@ -8,7 +8,8 @@ What and why: [`SPEC.md`](SPEC.md). Feature behavior: `docs/FEATURE_SPECS/`.
 
 | # | Slice | Spec | Issue | Done |
 |---|---|---|---|---|
-| 0 | Housekeeping: pnpm only, rename, Penpot docs | | #10 | [ ] |
+| 0 | Housekeeping: pnpm only, rename, Penpot docs | | #10 | [x] |
+| 0.5 | Run it locally + architecture review | | #25 | [ ] |
 | 1 | Dashboard design in Penpot | | #11 | [ ] |
 | 2 | Create mode | 002 | #12 | [ ] |
 | 3 | Set current mode | 004 | #13 | [ ] |
