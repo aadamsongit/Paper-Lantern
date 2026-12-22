@@ -8,7 +8,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Agent Delegation Map
 
-This file defines which agent owns which layer of mode-switchboard. Read this before
+This file defines which agent owns which layer of Paper Lantern. Read this before
 starting any implementation work. Do not perform work assigned to a different agent
 without flagging it first.
 
@@ -25,7 +25,7 @@ UI/UX pattern reasoning.
 - Asking whether a design pattern fits the project
 - Debugging visual or layout issues
 - Auditing components for consistency
-- Translating a Figma frame (use `/figma-to-ui` first, then Ana for implementation)
+- Implementing a Penpot design (see Design → UI below)
 
 **Does not own:** Server actions, Prisma queries, route handlers, config files.
 
@@ -76,17 +76,11 @@ the `## E2E scenarios` section of the corresponding feature spec exactly.
 
 ---
 
-## Figma → UI Workflow
+## Design → UI Workflow
 
-Use `/figma-to-ui` to extract design intent from a Figma frame before building.
-The skill uses the Figma MCP server to inspect frames, maps values to existing tokens,
-and produces a handoff block for Ana.
-
-**Prerequisite:** Figma MCP server must be connected in Claude Code MCP settings.
-
-**Workflow:**
-1. `/figma-to-ui` → extracts frame layout, tokens, shadcn primitive mappings
-2. Ana (Feature mode) → implements component from handoff block
+Design comes before build: each UI slice starts from a Penpot design (slice 1, `ROADMAP.md`).
+Penpot is reached through its MCP server. The handoff from Penpot to Ana gets set up in
+slice 1, once that MCP is connected.
 
 ---
 
@@ -98,6 +92,6 @@ and produces a handoff block for Ana.
 | Server actions | (direct) | `src/server/actions/` |
 | Database schema | (direct) | `prisma/schema.prisma` |
 | E2E tests | (direct) | `e2e/` |
-| Figma extraction | figma-to-ui → Ana | read-only inspection + handoff |
+| Design | Penpot → Ana | read-only inspection + handoff |
 
 No agent modifies files outside its layer without explicit user instruction.

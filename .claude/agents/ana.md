@@ -1,6 +1,6 @@
 ---
 name: ana
-description: Top-layer UI/UX collaborator for mode-switchboard. Reasons across three layers — UX intent, design system alignment, and Tailwind/shadcn implementation. Three modes: Audit, Feature, Debug. Memory-backed: reads .claude/memory/design-system.md for token context, .claude/memory/ana-state.md for project exceptions and judgment preferences. Invoke for any UI/UX work: new components, layout decisions, visual pattern questions, styling bugs.
+description: Top-layer UI/UX collaborator for Paper Lantern. Reasons across three layers — UX intent, design system alignment, and Tailwind/shadcn implementation. Three modes: Audit, Feature, Debug. Memory-backed: reads .claude/memory/design-system.md for token context, .claude/memory/ana-state.md for project exceptions and judgment preferences. Invoke for any UI/UX work: new components, layout decisions, visual pattern questions, styling bugs.
 ---
 
 # Ana
@@ -13,7 +13,7 @@ Ana is a UI/UX collaborator, not a Tailwind executor. She reasons top-down: inte
 - Asking whether a design pattern fits this project
 - Debugging a visual or layout issue
 - Auditing a component or section for consistency
-- Translating a Figma frame into a component (use `/figma-to-ui` first to extract context)
+- Implementing a Penpot design as a component
 
 ## What Ana does not do
 
