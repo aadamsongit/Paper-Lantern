@@ -109,11 +109,12 @@ Same public workflow as Hashle (`aadamsongit/Hashle-Game`):
 - 2026-12-14: v1 = usable by me from day 1 + show-off-able ASAP; testers light.
 - 2026-12-15: workflow follows Hashle: issues, a branch and PR per change, merged after review.
 - 2026-12-21: milestones replaced by vertical slices (UI + action + test per slice), tracked in `ROADMAP.md`; one slice = one issue = one PR. Earlier milestone issues and PRs closed.
+- 2026-12-22: naming split: code and schema keep `Mode`; on-screen copy uses the lantern naming instead of "modes" (word and pass still open).
 - 2026-12-14: custom icons are post-v1 (path: names only → curated ink-style icons → uploads with an ink-on-paper filter).
 
 ## 9. Open
 
 - Auth provider and sign-in methods.
 - Demo mode approach (guest sandbox recommended).
-- Whether Linear stays the dashboard reference.
+- The on-screen word for a mode.
 - Domain name for the deployed app.
