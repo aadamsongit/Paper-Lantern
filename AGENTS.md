@@ -60,16 +60,11 @@ Writes only after user confirmation via check-in.
 
 ## Tests — Playwright E2E
 
-**Owns:** `e2e/` directory. One spec file per feature spec in `docs/FEATURE_SPECS/`.
+**Owns:** `e2e/` directory. All scenarios live in `e2e/dashboard.spec.ts`, one `describe` block per feature spec in `docs/FEATURE_SPECS/` (e.g. `002 create mode`). Split into more files only when one gets hard to read.
 
-**Spec mapping:**
-| Feature spec | Playwright file | Status |
-|---|---|---|
-| `002-create-mode.md` | `e2e/002-create-mode.spec.ts` | ⬜ to build |
-| `003-create-project.md` | `e2e/003-create-project.spec.ts` | ⬜ to build |
-| `004-set-current-mode.md` | `e2e/004-set-current-mode.spec.ts` | ⬜ to build |
-| `005-view-mode-projects.md` | `e2e/005-view-mode-projects.spec.ts` | ⬜ to build |
-| `006-reentry-note.md` | `e2e/006-reentry-note.spec.ts` | ⬜ to build |
+**What gets tested:** data behavior that holds through redesigns (one current mode, projects land under the right mode, empty input creates nothing). Not looks, layout or exact copy while the design is still moving.
+
+**Runs:** on every PR and push to `main` via `.github/workflows/e2e.yml` (Postgres service, lint, typecheck, Playwright). Locally: `pnpm test:e2e` against the `paper_lantern_test` database (create once: `docker exec paper-lantern-db createdb -U amber paper_lantern_test`).
 
 **Convention:** Scenario descriptions in Playwright tests must match the strings in
 the `## E2E scenarios` section of the corresponding feature spec exactly.
