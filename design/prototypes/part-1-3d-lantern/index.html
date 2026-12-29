@@ -175,7 +175,7 @@ const mirror = lantern.clone(true);
 reflScene.add(mirror);
 reflScene.add(new THREE.AmbientLight('#2a2440', 0.6));
 const reflLight = new THREE.PointLight(TINTS.rose, 6, 6, 1.6); reflScene.add(reflLight);
-const RW = () => Math.ceil(innerWidth / 4), RH = () => Math.ceil(innerHeight / 4);
+const RW = () => Math.ceil(innerWidth / 2), RH = () => Math.ceil(innerHeight / 2);
 const reflRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
 const blurRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
 const blurMat = new THREE.ShaderMaterial({
@@ -193,7 +193,7 @@ const blurScene = new THREE.Scene();
 blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
 const blurCam = new THREE.Camera();
 function blurReflection() {
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < 1; k++) {
     blurMat.uniforms.tDiffuse.value = reflRT.texture; blurMat.uniforms.dir.value.set(1 / RW(), 0);
     renderer.setRenderTarget(blurRT); renderer.render(blurScene, blurCam);
     blurMat.uniforms.tDiffuse.value = blurRT.texture; blurMat.uniforms.dir.value.set(0, 1 / RH());
