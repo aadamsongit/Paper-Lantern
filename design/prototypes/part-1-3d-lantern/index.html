@@ -71,7 +71,9 @@ const bodyMat = new THREE.ShaderMaterial({
     map: { value: tex.rose },
     tint: { value: new THREE.Color(TINTS.rose) },
     uTime: { value: 0 },
-    flicker: { value: 1 },
+    breath: { value: 1 },
+    warm: { value: 0 },
+    flame: { value: new THREE.Vector3(0, -0.25, 0) },
     R: { value: R }, H: { value: H },
   },
   vertexShader: /* glsl */`
@@ -89,26 +91,35 @@ const bodyMat = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D map; uniform vec3 tint; uniform float flicker, uTime;
+    uniform sampler2D map; uniform vec3 tint, flame; uniform float breath, warm, uTime;
     varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vObj;
     void main() {
-      vec3 paper = texture2D(map, vUv).rgb;
-      paper = pow(paper, vec3(2.2)); // to linear
+      vec3 paper = pow(texture2D(map, vUv).rgb, vec3(2.2));
       float ink = 1.0 - smoothstep(0.02, 0.10, dot(paper, vec3(0.3, 0.55, 0.15)));
-      // light from a candle sitting low inside: brighter where the paper is nearer it
-      vec3 candle = vec3(0.0, -0.22, 0.0);
-      float d = length(vObj - candle);
-      float inner = 1.35 * exp(-d * d * 0.9) + 0.35;
-      // paper is thinner face-on, so the core glows; edges turn darker and more saturated
       float facing = clamp(dot(normalize(vN), vV), 0.0, 1.0);
       float rim = pow(1.0 - facing, 2.2);
-      vec3 col = paper * inner * flicker * mix(1.25, 0.55, rim);
+
+      // light from a small flame that sways inside: warmth pools where the paper is nearest it,
+      // and the top of the lantern falls into soft shadow
+      float d = length(vObj - flame);
+      float inner = 1.45 * exp(-d * d * 1.05) + 0.28;
+      inner *= mix(0.78, 1.0, smoothstep(0.85, -0.2, vObj.y));
+
+      // heat rising off the flame: a faint, wavering column of brighter paper above it
+      float wob = 0.05 * sin(vObj.y * 7.0 - uTime * 1.9) + 0.03 * sin(vObj.y * 13.0 - uTime * 3.1);
+      float plume = exp(-pow((vObj.x - flame.x - wob) * 3.2, 2.0))
+                  * smoothstep(flame.y - 0.1, flame.y + 0.35, vObj.y)
+                  * smoothstep(0.95, 0.1, vObj.y) * step(0.0, vObj.z);
+      inner += plume * 0.32;
+
+      vec3 col = paper * inner * breath * mix(1.22, 0.5, rim);
       col = mix(col, col * tint * 1.4, rim * 0.5);
+      // as the flame dips it reads warmer, like a real candle
+      col *= mix(vec3(1.0), vec3(1.10, 0.90, 0.72), warm);
       col *= 0.92;
-      // a warm hot core so the bloom catches it
-      col += vec3(1.0, 0.78, 0.48) * pow(facing, 6.0) * exp(-d * d * 1.6) * 0.55 * flicker * (1.0 - ink);
-      // ink stays ink
-      col = mix(col, paper * 0.35, ink);
+      // steady hot core: sits well above the bloom line so the glow never blinks
+      col += vec3(1.0, 0.76, 0.46) * pow(facing, 5.0) * exp(-d * d * 1.2) * 1.25 * (1.0 - ink);
+      col = mix(col, paper * 0.35 * inner, ink);
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -136,22 +147,80 @@ glowLight.position.set(0, -0.2, 1.4);
 scene.add(glowLight);
 scene.add(new THREE.AmbientLight('#2a2440', 0.6));
 
-// faint dust in the dark, for depth
+// ---------- depth ----------
+// 1) a warm haze the lantern lights up around itself, fading into the black
+const haloMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { tint: { value: new THREE.Color(TINTS.rose) }, breath: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 tint; uniform float breath; varying vec2 vUv;
+    void main(){ float r = length(vUv - vec2(0.5, 0.47)) * 2.0;
+      float a = exp(-r * r * 10.0) * 0.20 + exp(-r * r * 3.5) * 0.035;
+      vec3 c = mix(vec3(1.0, 0.72, 0.45), tint, 0.55);
+      gl_FragColor = vec4(c * a * breath, 1.0); }`,
+});
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), haloMat);
+halo.position.z = -0.6; scene.add(halo);
+
+// 2) distant lanterns, out of focus, at several depths
+function discTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+}
+const disc = discTex();
+const far = [
+  [-5.2, 2.2, -9, 'gold', 1.0], [4.6, 2.8, -12, 'violet', 1.1], [6.4, -1.6, -8, 'teal', 0.8],
+  [-6.8, -2.4, -13, 'ember', 1.2], [1.6, 3.6, -16, 'teal', 1.0], [-2.6, -3.4, -10, 'violet', 0.7],
+];
+for (const [x, y, z, c, s0] of far) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc, color: TINTS[c], transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.position.set(x, y, z); sp.scale.setScalar(s0 * 1.0); scene.add(sp);
+}
+
+// 3) dust motes drifting near the lantern; the ones closest to it catch its light
+const MOTES = 320;
+const mPos = new Float32Array(MOTES * 3), mSeed = new Float32Array(MOTES);
+for (let i = 0; i < MOTES; i++) {
+  const r = 1.3 + Math.random() * 3.2, a = Math.random() * Math.PI * 2;
+  mPos[i * 3] = Math.cos(a) * r; mPos[i * 3 + 1] = (Math.random() - 0.5) * 5; mPos[i * 3 + 2] = Math.sin(a) * r * 0.6 - 0.5;
+  mSeed[i] = Math.random();
+}
+const mGeo = new THREE.BufferGeometry();
+mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+mGeo.setAttribute('seed', new THREE.BufferAttribute(mSeed, 1));
+const moteMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, tint: { value: new THREE.Color(TINTS.rose) }, breath: { value: 1 } },
+  vertexShader: `attribute float seed; uniform float uTime; varying float vLit;
+    void main(){ vec3 p = position;
+      p.y = mod(position.y + 2.5 + uTime * (0.03 + seed * 0.05), 5.0) - 2.5;
+      p.x += sin(uTime * 0.3 + seed * 20.0) * 0.08;
+      vLit = exp(-pow(length(p.xy) - 1.0, 2.0) * 0.55);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = (1.6 + seed * 2.4) * (6.0 / -mv.z);
+      gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 tint; uniform float breath; varying float vLit;
+    void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      float a = smoothstep(0.5, 0.0, r) * (0.08 + vLit * 0.6) * breath;
+      vec3 c = mix(vec3(0.75, 0.72, 1.0), mix(vec3(1.0, 0.8, 0.55), tint, 0.4), vLit);
+      gl_FragColor = vec4(c * a, 1.0); }`,
+});
+scene.add(new THREE.Points(mGeo, moteMat));
+
+// faint far stars
 {
-  const n = 260, pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 14;
-    pos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-    pos[i * 3 + 2] = -2 - Math.random() * 10;
-  }
+  const n = 220, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i*3] = (Math.random()-0.5)*40; pos[i*3+1] = (Math.random()-0.5)*24; pos[i*3+2] = -18 - Math.random()*10; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#c9c3ff', size: 0.02, transparent: true, opacity: 0.45 })));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#b9b4e6', size: 0.035, transparent: true, opacity: 0.35 })));
 }
 
 // ---------- bloom ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.75, 0.58);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.8, 0.7);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -168,16 +237,27 @@ addEventListener('resize', () => {
 });
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// smooth, slow noise: a few unrelated slow waves summed, so it never repeats or strobes
+const n1 = t => Math.sin(t * 0.73) * 0.5 + Math.sin(t * 1.37 + 1.7) * 0.3 + Math.sin(t * 2.29 + 4.1) * 0.2;
+const n2 = t => Math.sin(t * 0.61 + 2.3) * 0.5 + Math.sin(t * 1.71 + 0.4) * 0.3 + Math.sin(t * 2.63 + 3.3) * 0.2;
+const cam = { x: 0, y: 0 };
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const t = clock.getElapsedTime();
-  // candle flicker: a few slow, uneven waves, never a strobe
-  const f = reduce ? 1 : 1 + 0.035 * Math.sin(t * 7.1) + 0.025 * Math.sin(t * 12.7 + 1.3) + 0.02 * Math.sin(t * 3.3 + 0.4);
-  bodyMat.uniforms.flicker.value = f;
-  bodyMat.uniforms.uTime.value = t;
-  glowLight.intensity = 6 * f;
+  const t = reduce ? 0 : clock.getElapsedTime();
+  const breath = 1 + 0.045 * n1(t);              // the flame breathes, about 4%
+  const warm = Math.max(0, -n1(t)) * 0.6;          // dips read warmer
+  const u = bodyMat.uniforms;
+  u.breath.value = breath; u.warm.value = warm; u.uTime.value = t;
+  u.flame.value.set(0.07 * n2(t), -0.25 + 0.03 * n1(t * 1.3), 0.05 * n2(t + 9.0));   // the flame sways
+  haloMat.uniforms.breath.value = 0.9 + 0.1 * breath;
+  moteMat.uniforms.uTime.value = t; moteMat.uniforms.breath.value = breath;
+  glowLight.intensity = 6 * breath;
+
+  // the lantern turns toward the cursor; the camera drifts a little, so near and far separate
   lantern.rotation.y += (target.y - lantern.rotation.y) * 0.05;
   lantern.rotation.x += (target.x - lantern.rotation.x) * 0.05;
+  cam.x += (target.y * 0.9 - cam.x) * 0.04; cam.y += (-target.x * 1.2 - cam.y) * 0.04;
+  camera.position.set(cam.x, cam.y, 6.2); camera.lookAt(0, 0, 0);
   composer.render();
 });
 </script>
