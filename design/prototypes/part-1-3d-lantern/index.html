@@ -35,7 +35,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -175,12 +175,36 @@ const mirror = lantern.clone(true);
 reflScene.add(mirror);
 reflScene.add(new THREE.AmbientLight('#2a2440', 0.6));
 const reflLight = new THREE.PointLight(TINTS.rose, 6, 6, 1.6); reflScene.add(reflLight);
-const reflRT = new THREE.WebGLRenderTarget(Math.ceil(innerWidth / 2), Math.ceil(innerHeight / 2), { type: THREE.HalfFloatType });
+const RW = () => Math.ceil(innerWidth / 4), RH = () => Math.ceil(innerHeight / 4);
+const reflRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
+const blurRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
+const blurMat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb * 0.227;
+      c += (texture2D(tDiffuse, vUv + dir * 1.385).rgb + texture2D(tDiffuse, vUv - dir * 1.385).rgb) * 0.316;
+      c += (texture2D(tDiffuse, vUv + dir * 3.231).rgb + texture2D(tDiffuse, vUv - dir * 3.231).rgb) * 0.070;
+      gl_FragColor = vec4(c, 1.0); }`,
+  depthTest: false, depthWrite: false,
+});
+const blurScene = new THREE.Scene();
+blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
+const blurCam = new THREE.Camera();
+function blurReflection() {
+  for (let k = 0; k < 2; k++) {
+    blurMat.uniforms.tDiffuse.value = reflRT.texture; blurMat.uniforms.dir.value.set(1 / RW(), 0);
+    renderer.setRenderTarget(blurRT); renderer.render(blurScene, blurCam);
+    blurMat.uniforms.tDiffuse.value = blurRT.texture; blurMat.uniforms.dir.value.set(0, 1 / RH());
+    renderer.setRenderTarget(reflRT); renderer.render(blurScene, blurCam);
+  }
+}
 
 const coveMat = new THREE.ShaderMaterial({
   uniforms: {
     lightPos: { value: LIGHT }, warm: { value: new THREE.Color('#ffb877') }, tint: { value: new THREE.Color(TINTS.rose) },
-    breath: { value: 1 }, tRefl: { value: reflRT.texture }, res: { value: new THREE.Vector2(innerWidth, innerHeight) },
+    breath: { value: 1 }, tRefl: { value: reflRT.texture }, res: { value: renderer.getDrawingBufferSize(new THREE.Vector2()) },
     floorY: { value: FLOOR_Y },
   },
   vertexShader: `varying vec3 vW; varying vec3 vN;
@@ -197,21 +221,18 @@ const coveMat = new THREE.ShaderMaterial({
       float lambert = max(dot(N, L), 0.0);
       vec3 light = mix(warm, tint, 0.18) * breath;
       vec3 col = base * 0.55 + base * 0.9 * lambert / (1.0 + d * d * 0.12);   // backdrop lit softly by the lantern
-      col += light * lambert * 0.30 / (1.0 + d * d * 0.7);                    // warm light falling across the space
+      col += light * lambert * 0.30 / (1.0 + d * d * 0.7) * (1.0 - smoothstep(0.6, 0.95, N.y) * 0.85);   // backdrop only; the floor gets its own light below                    // warm light falling across the space
       // light pooling on the floor right beneath the lantern
       float onFloor = smoothstep(0.6, 0.95, N.y);
       float r2 = dot(vW.xz - lightPos.xz, vW.xz - lightPos.xz);
-      col += light * onFloor * (0.10 * exp(-r2 * 1.8) + 0.025 * exp(-r2 * 0.3));
+      float h = -floorY;                                           // lantern centre height above the floor
+      float E = h / pow(r2 + h * h, 1.5);                          // light from a glowing sphere onto a plane
+      float occl = 1.0 - 0.40 * exp(-r2 / 0.40);                   // the base cap shades the spot right beneath
+      col += light * onFloor * 0.26 * E * occl;
       // glossy floor: blurred reflection of the lantern, fading with distance from it
       if (onFloor > 0.0) {
         vec2 uv = gl_FragCoord.xy / res;
-        float spread = 1.0 + clamp(abs(vW.z) * 0.8 + r2 * 0.05, 0.0, 6.0);
-        vec3 refl = vec3(0.0); float wsum = 0.0;
-        for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) {
-          float w = exp(-float(i * i + j * j) * 0.09);
-          refl += texture2D(tRefl, uv + vec2(float(i) * 0.6, float(j)) * spread * 1.2 / res).rgb * w; wsum += w;
-        }
-        refl /= wsum;
+        vec3 refl = texture2D(tRefl, uv).rgb;
         float gloss = exp(-max(vW.z - lightPos.z, 0.0) * 0.35);   // fades as the floor comes toward us
         col += refl * onFloor * 0.4 * gloss;
       }
@@ -242,7 +263,7 @@ addEventListener('pointermove', e => {
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
-  reflRT.setSize(Math.ceil(innerWidth / 2), Math.ceil(innerHeight / 2)); coveMat.uniforms.res.value.set(innerWidth, innerHeight);
+  reflRT.setSize(RW(), RH()); blurRT.setSize(RW(), RH()); renderer.getDrawingBufferSize(coveMat.uniforms.res.value);
 });
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -272,6 +293,7 @@ renderer.setAnimationLoop(() => {
   mirror.scale.set(1, -1, 1);
   reflLight.position.set(glowLight.position.x, 2 * FLOOR_Y - glowLight.position.y, glowLight.position.z);
   renderer.setRenderTarget(reflRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(reflScene, camera);
+  blurReflection();
   renderer.setRenderTarget(null);
   composer.render();
 });
