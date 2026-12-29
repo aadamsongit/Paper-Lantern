@@ -31,6 +31,5 @@ export async function upsertReEntryNoteAction(formData: FormData) {
     update: fields,
   });
 
-  revalidatePath("/modes");
-  revalidatePath("/");
+  revalidatePath("/dashboard", "layout");
 }
