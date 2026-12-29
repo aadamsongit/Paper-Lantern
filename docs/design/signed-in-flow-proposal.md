@@ -63,7 +63,11 @@ Each prototype pass is a single HTML page in `design/prototypes/` that opens in 
 
 **Tech when building:** the Motion library (`motion`, formerly Framer Motion) plus CSS layers and blend modes for the glow. React Three Fiber stays reserved for the landing page's turning lantern.
 
+## Projects are places, not just notes (2026-12-28)
+
+A project should feel like a page or a little house inside its lantern, not only a spot for a re-entry note. If "Art" is a project, I might want to actually *do* something with my art there. I don't know yet what that "something" is, but it's more than noting where I left off. The re-entry note is the right first pass for a project; the design should leave room for projects to grow into richer spaces.
+
 ## Open (mine to decide)
 
-- The on-screen word for "mode." This proposal uses "lantern" as a placeholder.
+- The on-screen word for "mode": "lantern" for now, as a placeholder. Copy and framing come after the visuals.
 - Whether the mode's lantern is its image (proposal above).
