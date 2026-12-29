@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Lantern · Part 1 · one 3D lantern</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #030409; overflow: hidden; }
+  canvas { display: block; }
+  .hud {
+    position: fixed; left: 16px; bottom: 12px; color: #fff1dc; opacity: .45;
+    font: 11px system-ui, sans-serif; letter-spacing: .06em;
+  }
+  .hud a { color: inherit; }
+  .tag { position: fixed; right: 16px; bottom: 12px; color: #fff1dc; opacity: .45; font: 11px system-ui, sans-serif; letter-spacing: .08em; }
+</style>
+<!-- Prototype in plain three.js (what React Three Fiber renders under the hood); ports 1:1 to R3F in the app. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="hud">move the cursor &nbsp;·&nbsp; Lantern base photo: James Disley, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>; color variants derived, same license.</div>
+<div class="tag">PARTS 1–2 · ONE 3D LANTERN · IDLE FLOAT</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#030409');
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0.0, 8.4);
+
+// ---------- the lantern body: a chochin silhouette spun on a lathe ----------
+const R = 1.0, H = 0.93, P = 2.35, OPEN = 0.36;
+const prof = [];
+for (let i = 0; i <= 96; i++) {
+  const y = -H + (2 * H * i) / 96;
+  let r = R * Math.pow(1 - Math.pow(Math.abs(y / H), P), 1 / P);
+  prof.push(new THREE.Vector2(Math.max(r, OPEN), y));
+}
+const bodyGeo = new THREE.LatheGeometry(prof, 160);
+
+const loader = new THREE.TextureLoader();
+const COLORS = ['rose', 'gold', 'violet', 'teal', 'ember'];
+const TINTS = { rose: '#ff6f9c', gold: '#ffb83a', violet: '#a57fff', teal: '#3fcfc0', ember: '#ff7a2e' };
+const tex = {};
+for (const c of COLORS) {
+  const t = loader.load(`textures/${c}.jpg`);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  tex[c] = t;
+}
+let colorIdx = 0;
+
+const bodyMat = new THREE.ShaderMaterial({
+  uniforms: {
+    map: { value: tex.rose },
+    tint: { value: new THREE.Color(TINTS.rose) },
+    uTime: { value: 0 },
+    breath: { value: 1 },
+    warm: { value: 0 },
+    flame: { value: new THREE.Vector3(0, -0.25, 0) },
+    R: { value: R }, H: { value: H },
+  },
+  vertexShader: /* glsl */`
+    uniform float R, H;
+    varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vObj;
+    void main() {
+      vObj = position;
+      // project the front-view photo onto the body (mirrored on the back)
+      float x = position.z >= 0.0 ? position.x : -position.x;
+      vec2 uv = vec2(x / (2.0 * R) + 0.5, position.y / (2.0 * H) + 0.5);
+      vUv = 0.5 + (uv - 0.5) * 0.965;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D map; uniform vec3 tint, flame; uniform float breath, warm, uTime;
+    varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vObj;
+    void main() {
+      vec3 paper = pow(texture2D(map, vUv).rgb, vec3(2.2));
+      float ink = 1.0 - smoothstep(0.02, 0.10, dot(paper, vec3(0.3, 0.55, 0.15)));
+      float facing = clamp(dot(normalize(vN), vV), 0.0, 1.0);
+      float rim = pow(1.0 - facing, 2.2);
+
+      // light from a small flame that sways inside: warmth pools where the paper is nearest it,
+      // and the top of the lantern falls into soft shadow
+      float d = length(vObj - flame);
+      float inner = 1.45 * exp(-d * d * 1.05) + 0.28;
+      inner *= mix(0.78, 1.0, smoothstep(0.85, -0.2, vObj.y));
+
+      // heat rising off the flame: a faint, wavering column of brighter paper above it
+      float wob = 0.05 * sin(vObj.y * 7.0 - uTime * 1.9) + 0.03 * sin(vObj.y * 13.0 - uTime * 3.1);
+      float plume = exp(-pow((vObj.x - flame.x - wob) * 3.2, 2.0))
+                  * smoothstep(flame.y - 0.1, flame.y + 0.35, vObj.y)
+                  * smoothstep(0.95, 0.1, vObj.y) * step(0.0, vObj.z);
+      inner += plume * 0.32;
+
+      vec3 col = paper * inner * breath * mix(1.22, 0.5, rim);
+      col = mix(col, col * tint * 1.4, rim * 0.5);
+      // as the flame dips it reads warmer, like a real candle
+      col *= mix(vec3(1.0), vec3(1.10, 0.90, 0.72), warm);
+      col *= 0.92;
+      // steady hot core: sits well above the bloom line so the glow never blinks
+      col += vec3(1.0, 0.76, 0.46) * pow(facing, 5.0) * exp(-d * d * 1.2) * 1.25 * (1.0 - ink);
+      col = mix(col, paper * 0.35 * inner, ink);
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+const lantern = new THREE.Group();
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+lantern.add(body);
+
+// lacquered rims at the top and bottom openings
+const capMat = new THREE.MeshStandardMaterial({ color: '#1a1210', emissive: '#3a1a0c', emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.25 });
+for (const y of [H, -H]) {
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(OPEN + 0.035, OPEN + 0.035, 0.13, 64), capMat);
+  cap.position.y = y + (y > 0 ? 0.04 : -0.04);
+  lantern.add(cap);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(OPEN + 0.04, 0.018, 12, 64), capMat);
+  lip.rotation.x = Math.PI / 2; lip.position.y = y + (y > 0 ? 0.105 : -0.105);
+  lantern.add(lip);
+}
+scene.add(lantern);
+
+// the candle light also catches the lacquer and the dark around it
+const glowLight = new THREE.PointLight(TINTS.rose, 6, 6, 1.6);
+glowLight.position.set(0, -0.2, 1.4);
+scene.add(glowLight);
+scene.add(new THREE.AmbientLight('#2a2440', 0.6));
+
+// ---------- the space: a seamless indigo studio cove, after the refs ----------
+// (floor curves up into the backdrop; one color, lit by the lantern; glossy floor reflects it)
+const FLOOR_Y = -1.32;
+const LIGHT = new THREE.Vector3(0, -0.2, 0);          // the flame, in world space
+function coveGeometry() {
+  // profile in (z, y): floor toward the camera, a soft curve, then the back wall
+  const pts = [], CZ = -3.2, CR = 2.4;
+  for (let z = 7; z > CZ; z -= 0.25) pts.push([z, FLOOR_Y]);
+  for (let i = 0; i <= 24; i++) { const t = (i / 24) * Math.PI / 2; pts.push([CZ - Math.sin(t) * CR, FLOOR_Y + (1 - Math.cos(t)) * CR]); }
+  for (let y = FLOOR_Y + CR + 0.5; y < 16; y += 0.5) pts.push([CZ - CR, y]);
+  const X = 48, NX = 64, pos = [], idx = [];
+  for (let j = 0; j < pts.length; j++) for (let i = 0; i <= NX; i++) pos.push(-X / 2 + (X * i) / NX, pts[j][1], pts[j][0]);
+  for (let j = 0; j < pts.length - 1; j++) for (let i = 0; i < NX; i++) {
+    const a0 = j * (NX + 1) + i, a1 = a0 + 1, b0 = a0 + NX + 1, b1 = b0 + 1;
+    idx.push(a0, b0, a1, a1, b0, b1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// the reflection: a mirrored copy of the lantern rendered at low resolution (that softness is the blur)
+const reflScene = new THREE.Scene();
+const mirror = lantern.clone(true);
+reflScene.add(mirror);
+reflScene.add(new THREE.AmbientLight('#2a2440', 0.6));
+const reflLight = new THREE.PointLight(TINTS.rose, 6, 6, 1.6); reflScene.add(reflLight);
+const RW = () => Math.ceil(innerWidth / 2), RH = () => Math.ceil(innerHeight / 2);
+const reflRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
+const blurRT = new THREE.WebGLRenderTarget(RW(), RH(), { type: THREE.HalfFloatType });
+const blurMat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb * 0.227;
+      c += (texture2D(tDiffuse, vUv + dir * 1.385).rgb + texture2D(tDiffuse, vUv - dir * 1.385).rgb) * 0.316;
+      c += (texture2D(tDiffuse, vUv + dir * 3.231).rgb + texture2D(tDiffuse, vUv - dir * 3.231).rgb) * 0.070;
+      gl_FragColor = vec4(c, 1.0); }`,
+  depthTest: false, depthWrite: false,
+});
+const blurScene = new THREE.Scene();
+blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
+const blurCam = new THREE.Camera();
+function blurReflection() {
+  for (let k = 0; k < 1; k++) {
+    blurMat.uniforms.tDiffuse.value = reflRT.texture; blurMat.uniforms.dir.value.set(1 / RW(), 0);
+    renderer.setRenderTarget(blurRT); renderer.render(blurScene, blurCam);
+    blurMat.uniforms.tDiffuse.value = blurRT.texture; blurMat.uniforms.dir.value.set(0, 1 / RH());
+    renderer.setRenderTarget(reflRT); renderer.render(blurScene, blurCam);
+  }
+}
+
+const coveMat = new THREE.ShaderMaterial({
+  uniforms: {
+    lightPos: { value: LIGHT }, warm: { value: new THREE.Color('#ffb877') }, tint: { value: new THREE.Color(TINTS.rose) },
+    breath: { value: 1 }, tRefl: { value: reflRT.texture }, res: { value: renderer.getDrawingBufferSize(new THREE.Vector2()) },
+    floorY: { value: FLOOR_Y },
+  },
+  vertexShader: `varying vec3 vW; varying vec3 vN;
+    void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `
+    uniform vec3 lightPos, warm, tint; uniform float breath, floorY; uniform sampler2D tRefl; uniform vec2 res;
+    varying vec3 vW; varying vec3 vN;
+    float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main(){
+      vec3 N = normalize(vN); if (dot(N, cameraPosition - vW) < 0.0) N = -N;
+      vec3 base = vec3(0.014, 0.020, 0.058);                      // deep indigo, one color
+      vec3 Ld = lightPos - vW; float d = length(Ld); vec3 L = Ld / d;
+      float lambert = max(dot(N, L), 0.0);
+      vec3 light = mix(warm, tint, 0.18) * breath;
+      vec3 col = base * 0.55 + base * 0.9 * lambert / (1.0 + d * d * 0.12);   // backdrop lit softly by the lantern
+      col += light * lambert * 0.30 / (1.0 + d * d * 0.7) * (1.0 - smoothstep(0.6, 0.95, N.y) * 0.85);   // backdrop only; the floor gets its own light below                    // warm light falling across the space
+      // light pooling on the floor right beneath the lantern
+      float onFloor = smoothstep(0.6, 0.95, N.y);
+      float r2 = dot(vW.xz - lightPos.xz, vW.xz - lightPos.xz);
+      float h = -floorY;                                           // lantern centre height above the floor
+      float E = h / pow(r2 + h * h, 1.5);                          // light from a glowing sphere onto a plane
+      float occl = 1.0 - 0.40 * exp(-r2 / 0.40);                   // the base cap shades the spot right beneath
+      col += light * onFloor * 0.26 * E * occl;
+      // glossy floor: blurred reflection of the lantern, fading with distance from it
+      if (onFloor > 0.0) {
+        vec2 uv = gl_FragCoord.xy / res;
+        vec3 refl = texture2D(tRefl, uv).rgb;
+        float gloss = exp(-max(vW.z - lightPos.z, 0.0) * 0.35);   // fades as the floor comes toward us
+        col += refl * onFloor * 0.4 * gloss;
+      }
+      col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;            // dither so the falloff never bands
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+coveMat.side = THREE.DoubleSide;
+const cove = new THREE.Mesh(coveGeometry(), coveMat);
+scene.add(cove);
+
+// ---------- bloom ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.8, 0.7);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- interaction ----------
+const target = { x: 0, y: 0 };
+addEventListener('pointermove', e => {
+  target.y = (e.clientX / innerWidth - 0.5) * 0.7;
+  target.x = (e.clientY / innerHeight - 0.5) * 0.25;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  reflRT.setSize(RW(), RH()); blurRT.setSize(RW(), RH()); renderer.getDrawingBufferSize(coveMat.uniforms.res.value);
+});
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// smooth, slow noise: a few unrelated slow waves summed, so it never repeats or strobes
+const n1 = t => Math.sin(t * 0.73) * 0.5 + Math.sin(t * 1.37 + 1.7) * 0.3 + Math.sin(t * 2.29 + 4.1) * 0.2;
+const n2 = t => Math.sin(t * 0.61 + 2.3) * 0.5 + Math.sin(t * 1.71 + 0.4) * 0.3 + Math.sin(t * 2.63 + 3.3) * 0.2;
+const cam = { x: 0, y: 0 };
+const clock = new THREE.Clock();
+let lastT = 0;
+function tick(now) {
+  const dt = Math.min(Math.max(now - lastT, 0), 0.1); lastT = now;
+  const ease = (r) => 1 - Math.pow(1 - r, dt * 60);   // same feel at any frame rate
+  const t = reduce ? 0 : now;
+  const breath = 1 + 0.045 * n1(t);              // the flame breathes, about 4%
+  const warm = Math.max(0, -n1(t)) * 0.6;          // dips read warmer
+  const u = bodyMat.uniforms;
+  u.breath.value = breath; u.warm.value = warm; u.uTime.value = t;
+  u.flame.value.set(0.07 * n2(t), -0.25 + 0.03 * n1(t * 1.3), 0.05 * n2(t + 9.0));   // the flame sways
+  // idle float, after the Shigaraki journal's eidolon keyframes (eid-float-1: 7s ease-in-out, 0 -> (3px, -6px) -> 0):
+  // a slow drift up and a touch sideways, and back; no rotation. The light and the reflection travel with it.
+  const fk = (1 - Math.cos((2 * Math.PI * t) / 7.0)) / 2;
+  lantern.position.set(0.05 * fk, 0.10 * fk, 0);
+  glowLight.position.set(lantern.position.x, -0.2 + lantern.position.y, 1.4);
+  LIGHT.set(lantern.position.x, -0.2 + lantern.position.y, 0);
+  coveMat.uniforms.breath.value = breath;
+  glowLight.intensity = 6 * breath;
+
+  // the lantern turns toward the cursor; the camera drifts a little, so near and far separate
+  lantern.rotation.y += (target.y - lantern.rotation.y) * ease(0.05);
+  lantern.rotation.x += (target.x - lantern.rotation.x) * ease(0.05);
+  cam.x += (target.y * 0.9 - cam.x) * ease(0.04); cam.y += (-target.x * 1.2 - cam.y) * ease(0.04);
+  camera.position.set(cam.x, cam.y, 8.4); camera.lookAt(0, -0.95, 0);
+  // mirror the lantern below the floor plane, then render it small for a soft reflection
+  mirror.position.set(lantern.position.x, 2 * FLOOR_Y - lantern.position.y, lantern.position.z);
+  mirror.rotation.set(-lantern.rotation.x, lantern.rotation.y, -lantern.rotation.z);
+  mirror.scale.set(1, -1, 1);
+  reflLight.position.set(glowLight.position.x, 2 * FLOOR_Y - glowLight.position.y, glowLight.position.z);
+  renderer.setRenderTarget(reflRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(reflScene, camera);
+  blurReflection();
+  renderer.setRenderTarget(null);
+  composer.render();
+}
+// ?capture: no animation loop; a recorder advances the scene one exact frame at a time with __frame(seconds, cursorX, cursorY)
+if (new URLSearchParams(location.search).has('capture')) {
+  window.__frame = (sec, x, y) => {
+    target.y = (x / innerWidth - 0.5) * 0.7; target.x = (y / innerHeight - 0.5) * 0.25;
+    tick(sec);
+  };
+} else {
+  renderer.setAnimationLoop(() => tick(clock.getElapsedTime()));
+}
+</script>
+</body>
+</html>

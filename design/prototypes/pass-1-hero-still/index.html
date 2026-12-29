@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Lantern · Pass 1 · hero still</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    color: #fff1dc;
+    /* near-black night so the lanterns carry the light */
+    background:
+      radial-gradient(70% 55% at 50% 48%, #0d0e22 0%, transparent 70%),
+      linear-gradient(180deg, #030409 0%, #06071a 60%, #0a0716 100%);
+  }
+
+  /* ---------- background: faint stars + small drifting lanterns ---------- */
+  .bg { position: fixed; inset: 0; pointer-events: none; }
+  .stars {
+    position: absolute; inset: 0; opacity: .5;
+    background-image:
+      radial-gradient(1px 1px at 9% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 23% 6%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 41% 11%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 4%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 77% 9%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 17%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 4% 63%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 96% 71%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 15% 92%, #fff6 50%, transparent 51%),
+      radial-gradient(1px 1px at 86% 94%, #fff6 50%, transparent 51%);
+  }
+  .drift {
+    position: absolute; width: var(--s); left: var(--x); top: var(--y);
+    filter: blur(var(--b, 3px)) brightness(.8);
+    opacity: var(--o, .35);
+  }
+
+  /* ---------- the grid of lanterns ---------- */
+  .grid {
+    position: relative; z-index: 1;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 0 2vw;
+    padding: 5vh 9vw 6vh;
+    align-items: center; justify-items: center;
+  }
+  /* 3 on top, 2 centered below */
+  .cell:nth-child(1) { grid-column: 1 / 3; }
+  .cell:nth-child(2) { grid-column: 3 / 5; }
+  .cell:nth-child(3) { grid-column: 5 / 7; }
+  .cell:nth-child(4) { grid-column: 2 / 4; }
+  .cell:nth-child(5) { grid-column: 4 / 6; }
+
+  .cell { position: relative; text-align: center; }
+  .lantern { position: relative; width: min(30vh, 19vw); aspect-ratio: 1; margin: 0 auto; }
+  .lantern img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+  /* bloom: the paper's color spilling out into the dark */
+  .lantern::before {
+    content: ""; position: absolute; z-index: 0; left: 50%; top: 50%;
+    width: 175%; aspect-ratio: 1; transform: translate(-50%, -50%);
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--tint) 55%, transparent) 0%,
+      color-mix(in srgb, var(--tint) 18%, transparent) 34%,
+      transparent 62%);
+  }
+  /* candle hotspot inside the paper */
+  .lantern::after {
+    content: ""; position: absolute; z-index: 2; left: 46%; top: 50%;
+    width: 52%; aspect-ratio: 1; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, #fff4dcb0 0%, #ffd9a040 40%, transparent 70%);
+    mix-blend-mode: screen; pointer-events: none;
+  }
+  .name {
+    display: block; margin-top: 1.6vh;
+    font-size: clamp(16px, 1.5vw, 22px); letter-spacing: .18em; text-transform: lowercase;
+    color: #fff1dce6;
+    text-shadow: 0 0 16px var(--tint);
+  }
+  .meta { display: block; margin-top: .3em; font: 12px system-ui, sans-serif; letter-spacing: .08em; opacity: .45; }
+
+  /* the lit one */
+  .cell.is-lit .lantern img { filter: brightness(1.12) saturate(1.08); }
+  .cell.is-lit .lantern::before { width: 215%; }
+
+  .credit, .tag { position: fixed; bottom: 10px; font: 11px system-ui, sans-serif; opacity: .4; z-index: 2; }
+  .credit { left: 16px; } .credit a { color: inherit; }
+  .tag { right: 16px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="stars"></div>
+  <img class="drift" src="lanterns/lantern-violet.png" alt="" style="--s:64px; --x:4%;  --y:8%;  --o:.3">
+  <img class="drift" src="lanterns/lantern-gold.png"   alt="" style="--s:44px; --x:33%; --y:3%;  --o:.25; --b:4px">
+  <img class="drift" src="lanterns/lantern-teal.png"   alt="" style="--s:52px; --x:70%; --y:5%;  --o:.28">
+  <img class="drift" src="lanterns/lantern-rose.png"   alt="" style="--s:38px; --x:91%; --y:40%; --o:.22; --b:4px">
+  <img class="drift" src="lanterns/lantern-ember.png"  alt="" style="--s:48px; --x:2%;  --y:52%; --o:.25">
+  <img class="drift" src="lanterns/lantern-teal.png"   alt="" style="--s:34px; --x:12%; --y:86%; --o:.2;  --b:4px">
+  <img class="drift" src="lanterns/lantern-violet.png" alt="" style="--s:40px; --x:85%; --y:84%; --o:.22">
+</div>
+
+<main class="grid" aria-label="lanterns (modes)">
+  <div class="cell" style="--tint:#ffb83a">
+    <div class="lantern"><img src="lanterns/lantern-gold.png" alt="gold lantern"></div>
+    <span class="name">code</span><span class="meta">4 places</span>
+  </div>
+  <div class="cell is-lit" style="--tint:#ff6f9c">
+    <div class="lantern"><img src="lanterns/lantern-rose.png" alt="rose lantern"></div>
+    <span class="name">art</span><span class="meta">lit · 3 places</span>
+  </div>
+  <div class="cell" style="--tint:#a57fff">
+    <div class="lantern"><img src="lanterns/lantern-violet.png" alt="violet lantern"></div>
+    <span class="name">writing</span><span class="meta">2 places</span>
+  </div>
+  <div class="cell" style="--tint:#3fcfc0">
+    <div class="lantern"><img src="lanterns/lantern-teal.png" alt="teal lantern"></div>
+    <span class="name">rest</span><span class="meta">1 place</span>
+  </div>
+  <div class="cell" style="--tint:#ff8a3a">
+    <div class="lantern"><img src="lanterns/lantern-ember.png" alt="ember lantern"></div>
+    <span class="name">admin</span><span class="meta">2 places</span>
+  </div>
+</main>
+
+<div class="credit">Lantern base photo: James Disley, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>. Color variants derived from it, same license.</div>
+<div class="tag">PASS 1 · HERO STILL · placeholders</div>
+</body>
+</html>
