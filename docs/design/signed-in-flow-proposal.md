@@ -67,6 +67,8 @@ Each prototype pass is a single HTML page in `design/prototypes/` that opens in 
 
 A project should feel like a page or a little house inside its lantern, not only a spot for a re-entry note. If "Art" is a project, I might want to actually *do* something with my art there. I don't know yet what that "something" is, but it's more than noting where I left off. The re-entry note is the right first pass for a project; the design should leave room for projects to grow into richer spaces.
 
+**The bigger direction:** something like a mix of Carrd and Notion, but more personalized, cozier, better vibes. I've always liked apps that slice off corners of the Internet and make them feel like yours. When I pull up Spotify, GitHub, my streaming sites, or step into a Twitch or YouTube stream, or Plurk, I feel like I'm in one of those Internet spaces. I want Paper Lantern to feel like that: cut off pieces of other spaces and bring them together into my own condensed space.
+
 ## Open (mine to decide)
 
 - The on-screen word for "mode": "lantern" for now, as a placeholder. Copy and framing come after the visuals.
